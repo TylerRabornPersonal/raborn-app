@@ -235,7 +235,7 @@ var S = { pass:null, key:null, answers:{}, log:[], view:{name:'overview'}, org:'
 var ITEMS = {}, DOC = {};
 var root = document.getElementById('root');
 var ORGS = { aims:'AIMS', scholehr:'SchoLehr' };
-var STATUS = { final:'Final', ready:'Board draft', draft:'Working draft', counsel:'Blanks for Trey', dropped:'Dropped' };
+var STATUS = { final:'Final', ready:'Ready for the Board', draft:'Working draft', counsel:'Open items', dropped:'Dropped' };
 var BOARD = [];
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -363,7 +363,7 @@ function overviewView(){
   h += '<div class="dates">' + [[P2.phase.answerBy, O.d1], [P2.phase.board, O.d2], [P2.phase.onboarding, O.d3]].map(function(x){ return '<div><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
   h += '<div class="progress"><div class="bar"><i style="width:' + Math.round(n / c.length * 100) + '%"></i></div><span class="mono" id="prog">' + n + ' of ' + c.length + ' answered</span></div>';
   h += '<div class="row" style="margin:0 0 22px"><button class="btn" data-act="view" data-view="decisions">Answer the questions</button><button class="btn ghost" data-act="pdf" data-id="board-packet" data-name="' + esc(P2.overview.packet) + '">Download the board packet (PDF)</button></div>';
-  h += '<h2 style="font-family:var(--serif);font-weight:400;font-size:22px;color:var(--green);margin:0 0 10px">What the Board reviews and approves</h2>';
+  h += '<h2 style="font-family:var(--serif);font-weight:400;font-size:22px;color:var(--green);margin:0 0 10px">The packet</h2>';
   h += '<div class="tw"><table class="list"><thead><tr><th></th><th>Item</th><th>The Board’s action</th><th>Status</th><th></th></tr></thead><tbody>';
   BOARD.forEach(function(b, i){ var d = b[0] && DOC[b[0]], o = d ? openFor(d.id) : 0;
     h += '<tr><td class="num">' + (i + 1) + '</td><td>' + (d ? '<button class="link" data-act="doc" data-id="' + d.id + '">' + esc(b[1]) + '</button>' : esc(b[1])) +
@@ -393,9 +393,8 @@ function documentsView(){
   return h;
 }
 function summaryHtml(d){ var s = d.summary;
-  return '<div class="onepage"><h3>What it is</h3><p class="what">' + esc(s.what) + '</p><div class="two"><div><h3>Who accepts or adopts it</h3><p>' + esc(s.who) + '</p></div><div><h3>When</h3><p>' + esc(s.when) + '</p></div></div>' +
-    '<h3>Key points</h3><ul>' + s.points.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' +
-    '<div class="two"><div><h3>What the AIMS Board does</h3><p>' + esc(s.board) + '</p></div><div><h3>Where it stands</h3><p>' + esc(s.status) + '</p></div></div></div>'; }
+  return '<div class="onepage"><h3>What it is</h3><p class="what">' + esc(s.what) + '</p><div class="two"><div><h3>Who it applies to</h3><p>' + esc(s.who) + '</p></div><div><h3>When it takes effect</h3><p>' + esc(s.when) + '</p></div></div>' +
+    '<h3>Key points</h3><ul>' + s.points.map(function(p){ return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></div>'; }
 function docView(d){
   var v = S.view, tab = v.tab || 'summary', o = openFor(d.id);
   var h = '<div class="col"><div class="eyebrow">' + ORGS[d.org] + (d.num ? ' · Document ' + esc(d.num) : '') + '</div><h1>' + esc(d.title) + '</h1>' +
