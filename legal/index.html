@@ -60,7 +60,7 @@ aside .tag{margin:2px 6px 18px;color:var(--sage);font-size:13px}
 .docrow{padding:6px 10px;font-size:13.5px}
 .docrow .n{font-family:var(--mono);font-size:11.5px;color:var(--sage);min-width:18px}
 .docrow .dot{margin-left:auto;width:7px;height:7px;border-radius:50%;flex:none;align-self:center;background:var(--lightbrass)}
-.docrow .dot.final{background:#8FCDB0}.docrow .dot.dropped{background:transparent;border:1px solid var(--sage)}
+.docrow .dot.final,.docrow .dot.ready{background:#8FCDB0}.docrow .dot.dropped{background:transparent;border:1px solid var(--sage)}
 .docrow.dim{color:var(--sage);text-decoration:line-through}
 .sync{margin-top:auto;padding:12px 8px 0;border-top:1px solid rgba(255,255,255,.14);font-size:12.5px;color:var(--sage);display:flex;gap:8px;align-items:center}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--sage);flex:none}
@@ -104,7 +104,7 @@ table.list td.act{white-space:nowrap;text-align:right}
 table.list .sub{display:block;color:var(--slate);font-size:13px}
 table.list tr.grp-row td{background:var(--paper);font-size:12px;color:var(--slate);letter-spacing:.04em;padding:7px 12px}
 .st{font-size:12px;font-weight:600;white-space:nowrap;padding:3px 9px;border-radius:99px;display:inline-block}
-.st.final{background:var(--mint);color:var(--ok)}.st.draft{background:var(--brasswash);color:var(--warn)}.st.counsel{background:var(--limestone);color:var(--ink)}.st.dropped{background:transparent;border:1px solid var(--rule);color:var(--slate)}
+.st.final{background:var(--mint);color:var(--ok)}.st.ready{background:var(--mint);color:var(--ok)}.st.draft{background:var(--brasswash);color:var(--warn)}.st.counsel{background:var(--limestone);color:var(--ink)}.st.dropped{background:transparent;border:1px solid var(--rule);color:var(--slate)}
 
 section.sec{margin:0 0 34px}
 .sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:6px}
@@ -235,7 +235,7 @@ var S = { pass:null, key:null, answers:{}, log:[], view:{name:'overview'}, org:'
 var ITEMS = {}, DOC = {};
 var root = document.getElementById('root');
 var ORGS = { aims:'AIMS', scholehr:'SchoLehr' };
-var STATUS = { final:'Final', draft:'Needs answers', counsel:'With Trey', dropped:'Dropped' };
+var STATUS = { final:'Final', ready:'Board draft', draft:'Working draft', counsel:'Blanks for Trey', dropped:'Dropped' };
 var BOARD = [];
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -406,7 +406,7 @@ function docView(d){
     return '<button role="tab" data-act="tab" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'versions' ? '<span class="n">' + d.versions.length + '</span>' : '') + '</button>'; }).join('') + '</div>';
   if(tab === 'summary') h += summaryHtml(d);
   else if(tab === 'document'){
-    h += '<div class="legend">' + (d.blanks ? '<span><mark class="blank">[Bracketed text]</mark> is filled in from the answers</span>' : '<span>No blanks left.</span>') + (d.html.indexOf('class="auto"') >= 0 ? '<span><span class="auto">{braces}</span> are filled in by the platform</span>' : '') + '</div>';
+    h += '<div class="legend">' + (d.blanks ? '<span><mark class="blank">[Bracketed text]</mark> is a blank still to fill in</span>' : '<span>No blanks left.</span>') + (d.html.indexOf('class="auto"') >= 0 ? '<span><span class="auto">{braces}</span> are filled in by the platform</span>' : '') + '</div>';
     h += '<article class="doc">' + d.html + '</article>';
   } else {
     var vid = v.ver || d.versions[0].id, cur = d.versions.filter(function(x){ return x.id === vid; })[0] || d.versions[0];
