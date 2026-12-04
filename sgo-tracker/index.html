@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SGO Lead Tracker · SchoLehr</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F6F5F1; --panel:#FFFFFF; --ink:#1B1D21; --ink2:#4A4E57; --ink3:#80858F; --line:#E4E2DC; --line2:#EFEDE8;
+  --navy:#16324F; --navy2:#2C5079;
+  --s-none:#ECEAE4; --s-opt:#D7E1EC; --s-open:#8FB3D6; --s-wait:#E8C987; --s-list:#3E7C5A;
+  --alert:#C2552B; --hand:#9A3B3B; --good:#3E7C5A; --warn:#B7791F;
+  --serif:'Fraunces',Georgia,serif; --sans:'Inter',system-ui,-apple-system,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --r:6px; --shadow:0 1px 2px rgba(22,50,79,.06),0 4px 14px rgba(22,50,79,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--navy2)}
+.wrap{max-width:1320px;margin:0 auto;padding:28px 28px 60px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3)}
+h1{font:400 34px/1.1 var(--serif);letter-spacing:-.02em;margin:6px 0 0}
+h1 em{color:var(--navy2)}
+h2{font:500 19px/1.2 var(--serif);margin:0}
+.meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--ink2)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:500;background:var(--line2);color:var(--ink2);white-space:nowrap}
+.badge.live{background:#E3EFE7;color:var(--good)} .badge.snap{background:#F7EBD7;color:var(--warn)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.countdown{background:var(--navy);color:#fff;border-radius:var(--r);padding:10px 16px;display:flex;gap:14px;align-items:center}
+.countdown b{font:500 26px/1 var(--mono)} .countdown span{font-size:12px;line-height:1.3;opacity:.85}
+
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);cursor:default}
+.kpi[data-go]{cursor:pointer} .kpi[data-go]:hover{border-color:var(--navy2)}
+.kpi .n{font:500 26px/1.1 var(--mono);letter-spacing:-.02em}
+.kpi .l{font-size:12px;color:var(--ink2);margin-top:4px}
+.kpi.accent .n{color:var(--good)} .kpi.alert .n{color:var(--alert)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 0}
+.card-b{padding:14px 18px 18px}
+
+/* tile map */
+.map{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin-top:6px}
+.tile{aspect-ratio:1/1;border-radius:4px;border:1px solid transparent;background:var(--s-none);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:transform .08s,box-shadow .08s;font:600 12px var(--sans);color:var(--ink3);padding:0}
+.tile:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(22,50,79,.18)}
+.tile .c{font-size:10px;font-weight:500;font-family:var(--mono);opacity:.9;margin-top:1px}
+.tile.opt{background:var(--s-opt);color:var(--navy)} .tile.open{background:var(--s-open);color:#0E2540}
+.tile.wait{background:var(--s-wait);color:#5A3C05} .tile.list{background:var(--s-list);color:#fff}
+.tile.sel{outline:2.5px solid var(--ink);outline-offset:1px}
+.tile .flag{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--alert);box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.tile .flag.hand{background:var(--hand);right:12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12px;color:var(--ink2)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .fl{width:8px;height:8px;border-radius:50%}
+
+/* detail panel */
+.detail{max-height:640px;overflow:auto}
+.stage{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11.5px;font-weight:600}
+.stage.none{background:var(--s-none);color:var(--ink2)} .stage.opt{background:var(--s-opt);color:var(--navy)}
+.stage.open{background:var(--s-open);color:#0E2540} .stage.wait{background:var(--s-wait);color:#5A3C05} .stage.list{background:var(--s-list);color:#fff}
+.sec{margin-top:18px} .sec h3{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin:0 0 8px}
+.src{border-top:1px solid var(--line2);padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:4px 10px}
+.src:first-of-type{border-top:0}
+.src .t{font-weight:500} .src .s{font-size:12px;color:var(--ink2)}
+.src .n{grid-column:1/-1;font-size:12px;color:var(--ink2)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:500;white-space:nowrap;background:var(--line2);color:var(--ink2)}
+.pill.green{background:#E3EFE7;color:var(--good)} .pill.yellow{background:#FAF0D6;color:#8A5A07} .pill.red{background:#F6E2E0;color:var(--hand)}
+.pill.grey{background:var(--line2);color:var(--ink3)} .pill.navy{background:#E1E9F2;color:var(--navy)}
+.mini{width:100%;border-collapse:collapse;font-size:12.5px}
+.mini td{padding:7px 0;border-top:1px solid var(--line2);vertical-align:top}
+.mini td+td{padding-left:10px;text-align:right}
+.empty{color:var(--ink3);font-size:13px;padding:6px 0}
+.attn li{margin-bottom:8px}
+.attn{padding-left:18px;margin:0}
+.link{cursor:pointer;color:var(--navy2);text-decoration:underline;text-decoration-color:rgba(44,80,121,.3)}
+
+/* tabs + table */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 18px;margin-top:10px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;font:500 13.5px var(--sans);color:var(--ink2);cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--ink);border-color:var(--navy)}
+.tab .k{font:500 11px var(--mono);background:var(--line2);border-radius:99px;padding:1px 6px;margin-left:6px;color:var(--ink2)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px 0}
+.filters input,.filters select{font:13px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+.filters input{min-width:220px;flex:1}
+.tbl-wrap{overflow:auto;padding:8px 0 4px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;background:#fff}
+table.t th:first-child,table.t td:first-child{padding-left:18px}
+table.t td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.t tr:hover td{background:#FAFAF7}
+table.t .mono{font-family:var(--mono);font-size:12px}
+.sub{font-size:12px;color:var(--ink3)}
+.rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px;font:600 11.5px var(--mono)}
+.r1{background:#3E7C5A;color:#fff}.r2{background:#8DBA9F;color:#10301E}.r3{background:#E8C987;color:#5A3C05}.r4{background:var(--line2);color:var(--ink2)}.r5{background:var(--line2);color:var(--ink3)}
+details.note summary{cursor:pointer;color:var(--navy2);font-size:12px;list-style:none}
+details.note summary::-webkit-details-marker{display:none}
+details.note div{font-size:12px;color:var(--ink2);white-space:pre-wrap;margin-top:6px;max-width:520px;word-break:break-word}
+
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;padding:16px 18px;overflow-x:auto}
+.col{background:var(--bg);border-radius:var(--r);padding:10px;min-height:120px}
+.col h4{margin:2px 4px 10px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;color:var(--ink2)}
+.lead{background:#fff;border:1px solid var(--line);border-radius:4px;padding:10px 11px;margin-bottom:8px;font-size:12.5px}
+.lead .nm{font-weight:600;font-size:13px;margin-bottom:2px}
+.lead .row{color:var(--ink2);margin-top:3px;word-break:break-word}
+.lead .nx{margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);color:var(--ink)}
+
+.timeline{padding:12px 18px 18px}
+.tl{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line2)}
+.tl .d{font:500 12.5px var(--mono)} .tl.past{opacity:.5}
+.foot{margin-top:22px;font-size:12px;color:var(--ink3);line-height:1.6}
+
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.gatebox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:32px;width:100%;max-width:380px}
+.gatebox input{width:100%;font:14px var(--sans);padding:10px 12px;border:1px solid var(--line);border-radius:4px;margin-bottom:10px}
+.gatebox button{width:100%;font:600 14px var(--sans);padding:10px;border:0;border-radius:4px;background:var(--navy);color:#fff;cursor:pointer}
+.gatebox button:disabled{opacity:.6;cursor:wait}
+.gatemsg{min-height:20px;margin-top:10px;font-size:13px;color:var(--alert)}
+.btnlink{background:none;border:0;padding:0;font:inherit;color:var(--navy2);text-decoration:underline;cursor:pointer}
+@media (max-width:1050px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:620px){.wrap{padding:18px 14px 40px}.kpis{grid-template-columns:repeat(2,1fr)}h1{font-size:27px}.map{gap:3px}.tile{font-size:10px}.tile .c{display:none}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate">
+  <form id="gateform" class="gatebox" autocomplete="on">
+    <div class="eyebrow">SchoLehr · Business development</div>
+    <h1 style="font-size:28px">SGO <em>lead</em> tracker</h1>
+    <p class="sub" style="margin:10px 0 18px">Enter the team password to load the tracker.</p>
+    <input type="text" name="username" value="sgo-tracker" autocomplete="username" style="display:none">
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button id="gobtn" type="submit">Open tracker</button>
+    <div id="gatemsg" class="gatemsg"></div>
+  </form>
+</div>
+<div class="wrap" id="app" style="display:none">
+  <header>
+    <div>
+      <div class="eyebrow">SchoLehr · Business development</div>
+      <h1>SGO <em>lead</em> tracker</h1>
+      <div class="meta" style="margin-top:10px" id="meta"></div>
+    </div>
+    <div class="countdown" id="countdown"></div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card">
+      <div class="card-h"><h2>States</h2><span class="sub">Click a state for its pages, SGOs, and calls</span></div>
+      <div class="card-b">
+        <div class="map" id="map"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div class="card detail" id="detail"></div>
+  </section>
+
+  <section class="card">
+    <div class="tabs" id="tabs"></div>
+    <div id="tabbody"></div>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG: paste the Web app URL Kobi sends you (ends in /exec).
+   The page holds no data and no password. Google checks the
+   password and only then sends the tracker data.
+   ============================================================ */
+var CONFIG = {
+  endpoint: 'PASTE_WEB_APP_URL_HERE',
+  sheetUrl: 'https://docs.google.com/spreadsheets/d/1SnqCWcTfPYecyI9fx1pogLAKHcLALXIdOkD6sriUTEE/edit',
+  listDeadline: '2027-02-15T23:59:59'
+};
+
+/* ---------- reference data ---------- */
+var STATES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'District of Columbia',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming'};
+var NAME2AB = {}; Object.keys(STATES).forEach(function(k){NAME2AB[STATES[k]]=k;});
+var GRID = {AK:[0,0],ME:[0,11],WI:[1,6],VT:[1,10],NH:[1,11],WA:[2,1],ID:[2,2],MT:[2,3],ND:[2,4],MN:[2,5],IL:[2,6],MI:[2,7],NY:[2,9],MA:[2,10],
+  OR:[3,1],NV:[3,2],WY:[3,3],SD:[3,4],IA:[3,5],IN:[3,6],OH:[3,7],PA:[3,8],NJ:[3,9],CT:[3,10],RI:[3,11],
+  CA:[4,1],UT:[4,2],CO:[4,3],NE:[4,4],MO:[4,5],KY:[4,6],WV:[4,7],VA:[4,8],MD:[4,9],DE:[4,10],
+  AZ:[5,2],NM:[5,3],KS:[5,4],AR:[5,5],TN:[5,6],NC:[5,7],SC:[5,8],DC:[5,9],
+  OK:[6,4],LA:[6,5],MS:[6,6],AL:[6,7],GA:[6,8],HI:[7,0],TX:[7,4],FL:[7,9]};
+var STAGES = {
+  none:{label:'Not tracked',  desc:'No pages watched. Not opted in, or not added yet.'},
+  opt: {label:'Opted in, no SGO process yet', desc:'State joined. No application page or list found yet.'},
+  open:{label:'SGO applications open', desc:'State is taking SGO applications. Deadline is ahead.'},
+  wait:{label:'Applications closed, list pending', desc:'Application deadline passed. List not posted yet.'},
+  list:{label:'SGO list published', desc:'SGOs from this state are on the SGOs tab.'}
+};
+// Lower = better lead. From the script's "Small or new?" labels.
+var SIZE_RANK = [
+  [/confirmed: small/i,1,'Confirmed small or new'],
+  [/local, likely small/i,1,'Local, likely small'],
+  [/out of state, small/i,2,'Out of state, small revenue'],
+  [/out of state, new/i,3,'Out of state, new'],
+  [/no irs match|not in irs/i,3,'No IRS match'],
+  [/national network/i,4,'National network'],
+  [/established|confirmed: not small/i,5,'Established / not small']
+];
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function safeUrl(u){u=String(u||'').trim();return /^https?:\/\//i.test(u)?u:'';}
+function linkify(s){return esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:)'"]/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener">'+(u.length>48?u.slice(0,46)+'…':u)+'</a>';});}
+function pd(s){if(!s)return null;var d=new Date(String(s).replace(' ','T'));return isNaN(d)?null:d;}
+function fmtD(d,withTime){if(!d)return '';var o={month:'short',day:'numeric',year:'numeric'};if(withTime){o.hour='numeric';o.minute='2-digit';}return d.toLocaleString('en-US',o);}
+function dayDiff(d){var a=new Date();a.setHours(0,0,0,0);var b=new Date(d);b.setHours(0,0,0,0);return Math.round((b-a)/864e5);}
+function g(o,k){return o&&o[k]!=null?String(o[k]):'';}
+function norm(s){return String(s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');}
+function abOf(stateName){return NAME2AB[String(stateName||'').trim()]||'';}
+function sizeInfo(label){for(var i=0;i<SIZE_RANK.length;i++){if(SIZE_RANK[i][0].test(label||''))return{rank:SIZE_RANK[i][1],short:SIZE_RANK[i][2]};}return{rank:3,short:label||'Not checked'};}
+function statusPill(st){st=String(st||'');
+  if(/^Changed: SGO/i.test(st))return '<span class="pill green">SGO named</span>';
+  if(/^Changed/i.test(st))return '<span class="pill yellow">Changed</span>';
+  if(/^Check by hand/i.test(st))return '<span class="pill red" title="'+esc(st)+'">Check by hand</span>';
+  if(/No URL/i.test(st))return '<span class="pill grey">No URL yet</span>';
+  return '<span class="pill">'+esc(st||'—')+'</span>';}
+
+/* ---------- model ---------- */
+var D, M;
+function build(data){
+  var today=new Date();
+  var st={}; Object.keys(STATES).forEach(function(ab){st[ab]={ab:ab,name:STATES[ab],sources:[],sgos:[],calls:[],deadlines:[],changed:0,sgoNamed:0,hand:0};});
+  var federal=[];
+  (data.sources||[]).forEach(function(r){
+    var ab=abOf(r['State']);
+    if(!ab){federal.push(r);return;}
+    var s=st[ab]; s.sources.push(r);
+    var status=g(r,'Status');
+    if(/^Changed/i.test(status)){s.changed++; if(/SGO named/i.test(status))s.sgoNamed++;}
+    if(/^Check by hand/i.test(status))s.hand++;
+    var dl=pd(r['SGO application deadline']); if(dl)s.deadlines.push(dl);
+  });
+  var outByName={};
+  (data.outreach||[]).forEach(function(o){var ab=abOf(o['State']); if(ab)st[ab].calls.push(o); outByName[norm(o['SGO name'])+'|'+ab]=o;});
+  var sgos=(data.sgos||[]).map(function(r){
+    var ab=abOf(r['State']); var si=sizeInfo(g(r,'Small or new? (script guess)'));
+    var o=outByName[norm(r['SGO name'])+'|'+ab]||null;
+    var x={raw:r,ab:ab,name:g(r,'SGO name'),state:g(r,'State'),ein:g(r,'EIN'),rank:si.rank,size:si.short,sizeRaw:g(r,'Small or new? (script guess)'),
+      platform:g(r,'Has own platform?'),found:g(r,'Found in'),src:g(r,'Source link'),web:g(r,'Website'),seen:pd(r['Date first seen']),notes:g(r,'Notes'),out:o,
+      callStatus:o?g(o,'Status')||'Not called':'No contact yet',
+      multi:0};
+    var irs=/IRS name "[^"]*", ([^,]+), ([A-Z]{2})/.exec(x.notes); x.irsLoc=irs?irs[1]+', '+irs[2]:'';
+    if(ab)st[ab].sgos.push(x); return x;
+  });
+  // Same SGO on more than one state list = multi-state player.
+  var cnt={}; sgos.forEach(function(x){var k=x.ein||norm(x.name);cnt[k]=(cnt[k]||0)+1;});
+  sgos.forEach(function(x){x.multi=cnt[x.ein||norm(x.name)];});
+  Object.keys(st).forEach(function(ab){
+    var s=st[ab]; var future=s.deadlines.filter(function(d){return dayDiff(d)>=0;});
+    s.nextDeadline=future.sort(function(a,b){return a-b;})[0]||null;
+    s.lastDeadline=s.deadlines.sort(function(a,b){return b-a;})[0]||null;
+    if(!s.sources.length&&!s.sgos.length)s.stage='none';
+    else if(s.sgos.length)s.stage='list';
+    else if(s.nextDeadline)s.stage='open';
+    else if(s.lastDeadline)s.stage='wait';
+    else s.stage='opt';
+  });
+  return {states:st,sgos:sgos,federal:federal,log:(data.log||[]).slice().reverse(),outreach:data.outreach||[],sources:data.sources||[]};
+}
+
+/* ---------- render ---------- */
+var sel=null, tab='leads', sortKey='rank', sortDir=1, F={q:'',state:'',size:'',call:''};
+
+function renderAll(){renderMeta();renderKpis();renderMap();renderDetail();renderTabs();}
+
+function renderMeta(){
+  var live=D._live; var lr=pd(D.lastRun);
+  document.getElementById('meta').innerHTML=
+    '<span class="badge live"><span class="dot"></span>Live · loaded '+esc(new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))+'</span>'+
+    (lr?'<span>Script last ran '+esc(fmtD(lr,true))+'</span>':'')+
+    '<a href="'+esc(CONFIG.sheetUrl)+'" target="_blank" rel="noopener">Open the Sheet</a>'+
+    '<button class="btnlink" id="refresh">Refresh</button><button class="btnlink" id="lock">Lock</button>';
+  document.getElementById('refresh').onclick=function(){load(getPw(),true);};
+  document.getElementById('lock').onclick=function(){setPw('');location.reload();};
+  var dl=pd(CONFIG.listDeadline), n=dayDiff(dl);
+  document.getElementById('countdown').innerHTML='<b>'+(n>=0?n:0)+'</b><span>days until Feb 15, 2027<br>last day states can add SGOs</span>';
+}
+
+function renderKpis(){
+  var S=M.states, ab=Object.keys(S);
+  var tracked=ab.filter(function(k){return S[k].stage!=='none';}).length;
+  var lists=ab.filter(function(k){return S[k].stage==='list';}).length;
+  var open=ab.filter(function(k){return S[k].stage==='open';}).length;
+  var best=M.sgos.filter(function(x){return x.rank<=2;}).length;
+  var review=M.sources.filter(function(r){return /^Changed/i.test(g(r,'Status'));}).length;
+  var withPhone=M.outreach.filter(function(o){return g(o,'Phone')||g(o,'Email');}).length;
+  var k=[
+    {n:tracked,l:'States tracked'},
+    {n:lists,l:'States with SGO lists'},
+    {n:open,l:'States taking applications'},
+    {n:M.sgos.length,l:'SGOs found',go:'leads'},
+    {n:best,l:'Best leads (small or local)',cls:'accent',go:'best'},
+    {n:review,l:'Pages changed, need review',cls:review?'alert':'',go:'review'}
+  ];
+  document.getElementById('kpis').innerHTML=k.map(function(x){return '<div class="kpi '+(x.cls||'')+'"'+(x.go?' data-go="'+x.go+'"':'')+'><div class="n">'+x.n+'</div><div class="l">'+x.l+'</div></div>';}).join('');
+  [].forEach.call(document.querySelectorAll('.kpi[data-go]'),function(el){el.onclick=function(){
+    var go=el.getAttribute('data-go');
+    if(go==='best'){tab='leads';F.size='best';}else if(go==='leads'){tab='leads';F.size='';}else tab=go;
+    renderTabs();document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'});};});
+}
+
+function renderMap(){
+  var h='';
+  Object.keys(GRID).forEach(function(ab){
+    var s=M.states[ab], p=GRID[ab];
+    var sub=s.sgos.length?s.sgos.length+' SGO'+(s.sgos.length>1?'s':''):(s.nextDeadline?fmtD(s.nextDeadline).replace(/, \d{4}/,''):'');
+    h+='<button class="tile '+s.stage+(sel===ab?' sel':'')+'" style="grid-row:'+(p[0]+1)+';grid-column:'+(p[1]+1)+'" data-ab="'+ab+'" title="'+esc(s.name+' · '+STAGES[s.stage].label)+'">'+
+      ab+(sub?'<span class="c">'+esc(sub)+'</span>':'')+
+      (s.changed?'<span class="flag" title="Page changed"></span>':'')+(s.hand?'<span class="flag hand" title="Check by hand"></span>':'')+'</button>';
+  });
+  var m=document.getElementById('map'); m.innerHTML=h;
+  [].forEach.call(m.querySelectorAll('.tile'),function(t){t.onclick=function(){var ab=t.getAttribute('data-ab');sel=sel===ab?null:ab;location.hash=sel?'state='+sel:'';renderMap();renderDetail();};});
+  var cols={none:'var(--s-none)',opt:'var(--s-opt)',open:'var(--s-open)',wait:'var(--s-wait)',list:'var(--s-list)'};
+  document.getElementById('legend').innerHTML=Object.keys(STAGES).map(function(k){return '<span title="'+esc(STAGES[k].desc)+'"><i style="background:'+cols[k]+'"></i>'+STAGES[k].label+'</span>';}).join('')+
+    '<span><i class="fl" style="background:var(--alert)"></i>Page changed</span><span><i class="fl" style="background:var(--hand)"></i>Check by hand</span>';
+}
+
+function sgoMiniRows(list){
+  if(!list.length)return '<div class="empty">No SGOs found yet.</div>';
+  return '<table class="mini">'+list.slice().sort(function(a,b){return a.rank-b.rank||a.name.localeCompare(b.name);}).map(function(x){
+    return '<tr><td><span class="rank r'+x.rank+'">'+x.rank+'</span> '+esc(x.name)+(x.irsLoc?'<div class="sub" style="margin-left:28px">IRS: '+esc(x.irsLoc)+(x.multi>1?' · on '+x.multi+' state lists':'')+'</div>':'')+'</td><td><span class="pill">'+esc(x.size)+'</span></td></tr>';}).join('')+'</table>';
+}
+
+function renderDetail(){
+  var el=document.getElementById('detail');
+  if(!sel){ // overview: what needs attention
+    var changed=M.sources.filter(function(r){return /^Changed/i.test(g(r,'Status'));}).sort(function(a,b){return /SGO named/.test(g(b,'Status'))-/SGO named/.test(g(a,'Status'));});
+    var hand=M.sources.filter(function(r){return /^Check by hand/i.test(g(r,'Status'));});
+    var up=Object.keys(M.states).map(function(k){return M.states[k];}).filter(function(s){return s.nextDeadline;}).sort(function(a,b){return a.nextDeadline-b.nextDeadline;}).slice(0,6);
+    var row=function(r){var ab=abOf(r['State']);return '<li>'+(ab?'<span class="link" data-sel="'+ab+'">'+esc(r['State'])+'</span>':esc(r['State']))+' · '+esc(g(r,'Agency')||g(r,'Page type'))+' '+statusPill(g(r,'Status'))+'</li>';};
+    el.innerHTML='<div class="card-h"><h2>Needs attention</h2><span class="sub">Pick a state on the map for details</span></div><div class="card-b">'+
+      '<div class="sec" style="margin-top:4px"><h3>Pages changed ('+changed.length+')</h3>'+(changed.length?'<ul class="attn">'+changed.map(row).join('')+'</ul><div class="sub">Open each page, add new SGOs, then set the row back to "No change" in the Sheet.</div>':'<div class="empty">Nothing new.</div>')+'</div>'+
+      '<div class="sec"><h3>Next SGO application deadlines</h3>'+(up.length?'<table class="mini">'+up.map(function(s){var n=dayDiff(s.nextDeadline);return '<tr><td><span class="link" data-sel="'+s.ab+'">'+esc(s.name)+'</span></td><td class="mono">'+esc(fmtD(s.nextDeadline))+' <span class="sub">('+(n===0?'today':n+'d')+')</span></td></tr>';}).join('')+'</table>':'<div class="empty">None ahead.</div>')+'</div>'+
+      '<div class="sec"><h3>Check by hand ('+hand.length+')</h3>'+(hand.length?'<ul class="attn">'+hand.map(function(r){var u=safeUrl(r['Page to watch']);return '<li>'+esc(r['State'])+' · '+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(g(r,'Agency'))+'</a>':esc(g(r,'Agency')))+' <span class="sub">'+esc(g(r,'Status').replace(/^Check by hand\s*/,''))+'</span></li>';}).join('')+'</ul>':'<div class="empty">None.</div>')+'</div>'+
+      (M.federal.length?'<div class="sec"><h3>Federal and national pages</h3>'+M.federal.map(function(r){var u=safeUrl(r['Page to watch']);return '<div class="src"><div><div class="t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(g(r,'Agency'))+'</a>':esc(g(r,'Agency')))+'</div><div class="s">'+esc(g(r,'Page type'))+'</div></div><div>'+statusPill(g(r,'Status'))+'</div></div>';}).join('')+'</div>':'')+
+      '</div>';
+  } else {
+    var s=M.states[sel];
+    var srcH=s.sources.length?s.sources.map(function(r){var u=safeUrl(r['Page to watch']);var dl=pd(r['SGO application deadline']);
+      return '<div class="src"><div><div class="t">'+(u?'<a href="'+esc(u.replace('news.google.com/rss/search','news.google.com/search'))+'" target="_blank" rel="noopener">'+esc(g(r,'Agency')||'Page')+'</a>':esc(g(r,'Agency')||'No page yet'))+'</div>'+
+        '<div class="s">'+esc(g(r,'Page type'))+(dl?' · applications due <b>'+esc(fmtD(dl))+'</b>':'')+(pd(r['Last changed'])?' · changed '+esc(fmtD(pd(r['Last changed']))):'')+'</div></div>'+
+        '<div>'+statusPill(g(r,'Status'))+'</div>'+(g(r,'Notes')?'<div class="n">'+linkify(g(r,'Notes'))+'</div>':'')+'</div>';}).join(''):'<div class="empty">No pages watched for this state. Add a link in column D of the Sources tab.</div>';
+    var callH=s.calls.length?s.calls.map(function(o){return '<div class="lead"><div class="nm">'+esc(g(o,'SGO name'))+' <span class="pill navy" style="float:right">'+esc(g(o,'Status')||'Not called')+'</span></div>'+
+      (g(o,'Contact name')?'<div class="row">'+esc(g(o,'Contact name'))+'</div>':'')+
+      ((g(o,'Phone')||g(o,'Email'))?'<div class="row mono">'+esc(g(o,'Phone'))+(g(o,'Phone')&&g(o,'Email')?' · ':'')+esc(g(o,'Email'))+'</div>':'')+
+      (g(o,'Next step')?'<div class="nx"><b>Next:</b> '+esc(g(o,'Next step'))+'</div>':'')+'</div>';}).join(''):'<div class="empty">No contacts found yet.</div>';
+    el.innerHTML='<div class="card-h"><div><div class="eyebrow">'+sel+'</div><h2 style="margin-top:4px">'+esc(s.name)+'</h2></div><span class="link" id="clr">All states</span></div>'+
+      '<div class="card-b"><span class="stage '+s.stage+'">'+STAGES[s.stage].label+'</span> <span class="sub">'+STAGES[s.stage].desc+'</span>'+
+      '<div class="sec"><h3>Pages watched ('+s.sources.length+')</h3>'+srcH+'</div>'+
+      '<div class="sec"><h3>SGOs ('+s.sgos.length+')</h3>'+sgoMiniRows(s.sgos)+'</div>'+
+      '<div class="sec"><h3>Outreach ('+s.calls.length+')</h3>'+callH+'</div></div>';
+    document.getElementById('clr').onclick=function(){sel=null;location.hash='';renderMap();renderDetail();};
+  }
+  [].forEach.call(el.querySelectorAll('[data-sel]'),function(a){a.onclick=function(){sel=a.getAttribute('data-sel');location.hash='state='+sel;renderMap();renderDetail();};});
+}
+
+function renderTabs(){
+  var review=M.sources.filter(function(r){return /^Changed|^Check by hand/i.test(g(r,'Status'));}).length;
+  var T=[['leads','Leads',M.sgos.length],['outreach','Outreach board',M.outreach.length],['deadlines','Deadlines',''],['review','Pages to review',review],['log','Change log',M.log.length]];
+  document.getElementById('tabs').innerHTML=T.map(function(t){return '<button class="tab'+(tab===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+(t[2]!==''?'<span class="k">'+t[2]+'</span>':'')+'</button>';}).join('');
+  [].forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){tab=b.getAttribute('data-t');renderTabs();};});
+  var b=document.getElementById('tabbody');
+  if(tab==='leads')b.innerHTML=leadsView();
+  else if(tab==='outreach')b.innerHTML=boardView();
+  else if(tab==='deadlines')b.innerHTML=deadlineView();
+  else if(tab==='review')b.innerHTML=reviewView();
+  else b.innerHTML=logView();
+  if(tab==='leads')wireLeads();
+}
+
+function leadsView(){
+  var stOpts=Object.keys(STATES).filter(function(k){return M.states[k].sgos.length;});
+  var calls={}; M.sgos.forEach(function(x){calls[x.callStatus]=1;});
+  return '<div class="filters">'+
+    '<input id="fq" placeholder="Search SGO, EIN, or city" value="'+esc(F.q)+'">'+
+    '<select id="fs"><option value="">All states</option>'+stOpts.map(function(k){return '<option value="'+k+'"'+(F.state===k?' selected':'')+'>'+STATES[k]+'</option>';}).join('')+'</select>'+
+    '<select id="fz"><option value="">All sizes</option><option value="best"'+(F.size==='best'?' selected':'')+'>Best leads (rank 1–2)</option>'+SIZE_RANK.map(function(r){return r[2];}).filter(function(v,i,a){return a.indexOf(v)===i;}).map(function(v){return '<option'+(F.size===v?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select>'+
+    '<select id="fc"><option value="">All call status</option>'+Object.keys(calls).map(function(v){return '<option'+(F.call===v?' selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select>'+
+    '</div><div class="tbl-wrap" id="leadtbl">'+leadTable()+'</div>';
+}
+function leadTable(){
+  var q=F.q.toLowerCase();
+  var rows=M.sgos.filter(function(x){
+    if(F.state&&x.ab!==F.state)return false;
+    if(F.size==='best'&&x.rank>2)return false;
+    if(F.size&&F.size!=='best'&&x.size!==F.size)return false;
+    if(F.call&&x.callStatus!==F.call)return false;
+    if(q&&(x.name+' '+x.ein+' '+x.irsLoc+' '+x.state).toLowerCase().indexOf(q)<0)return false;
+    return true;});
+  var key={rank:function(x){return x.rank*1000+(x.multi>1?500:0);},name:function(x){return x.name.toLowerCase();},state:function(x){return x.state;},seen:function(x){return x.seen?-x.seen:0;},call:function(x){return x.callStatus;}}[sortKey];
+  rows.sort(function(a,b){var A=key(a),B=key(b);return (A>B?1:A<B?-1:a.name.localeCompare(b.name))*sortDir;});
+  if(!rows.length)return '<div class="empty" style="padding:16px 18px">No SGOs match these filters.</div>';
+  var th=function(k,l){return '<th data-k="'+k+'">'+l+(sortKey===k?(sortDir>0?' ↑':' ↓'):'')+'</th>';};
+  return '<table class="t"><thead><tr>'+th('rank','Fit')+th('name','SGO')+th('state','State')+'<th>IRS</th><th>Size (script guess)</th><th>Platform?</th>'+th('call','Contact')+'<th>Notes</th></tr></thead><tbody>'+
+    rows.map(function(x){var src=safeUrl(x.src), web=safeUrl(x.web), o=x.out;
+      return '<tr><td><span class="rank r'+x.rank+'" title="1 = best lead">'+x.rank+'</span></td>'+
+      '<td><b>'+esc(x.name)+'</b><div class="sub">'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(x.found||'Source')+'</a>':esc(x.found))+(web?' · <a href="'+esc(web)+'" target="_blank" rel="noopener">Website</a>':'')+'</div></td>'+
+      '<td>'+esc(x.ab||x.state)+'</td>'+
+      '<td class="mono">'+esc(x.ein||'—')+'<div class="sub" style="font-family:var(--sans)">'+esc(x.irsLoc)+(x.multi>1?' · '+x.multi+' lists':'')+'</div></td>'+
+      '<td><span class="pill" title="'+esc(x.sizeRaw)+'">'+esc(x.size)+'</span></td>'+
+      '<td>'+esc(x.platform||'Not checked')+'</td>'+
+      '<td>'+(o?'<span class="pill navy">'+esc(x.callStatus)+'</span>'+((g(o,'Phone')||g(o,'Email'))?'<div class="sub mono">'+esc(g(o,'Phone')||g(o,'Email'))+'</div>':''):'<span class="pill grey">No contact yet</span>')+'</td>'+
+      '<td>'+(x.notes?'<details class="note"><summary>Notes</summary><div>'+linkify(x.notes)+'</div></details>':'')+'</td></tr>';}).join('')+'</tbody></table>';
+}
+function wireLeads(){
+  var on=function(id,k){var e=document.getElementById(id);e.oninput=e.onchange=function(){F[k]=e.value;document.getElementById('leadtbl').innerHTML=leadTable();wireSort();};};
+  on('fq','q');on('fs','state');on('fz','size');on('fc','call');wireSort();
+}
+function wireSort(){[].forEach.call(document.querySelectorAll('#leadtbl th[data-k]'),function(h){h.onclick=function(){var k=h.getAttribute('data-k');if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1;}document.getElementById('leadtbl').innerHTML=leadTable();wireSort();};});}
+
+function boardView(){
+  var order=['Not called','Called','Left message','Follow up','Meeting set','Demo','Proposal','Won','Not a fit'];
+  var by={}; M.outreach.forEach(function(o){var s=g(o,'Status')||'Not called';(by[s]=by[s]||[]).push(o);});
+  var cols=order.filter(function(s){return by[s];}).concat(Object.keys(by).filter(function(s){return order.indexOf(s)<0;}));
+  ['Called','Meeting set'].forEach(function(s){if(cols.indexOf(s)<0)cols.push(s);});
+  var rankOf={}; M.sgos.forEach(function(x){rankOf[norm(x.name)+'|'+x.ab]=x.rank;});
+  var waiting=M.sgos.filter(function(x){return !x.out&&x.rank<=2;});
+  return '<div class="board">'+
+    '<div class="col"><h4>Best leads, no contact yet <span>'+waiting.length+'</span></h4>'+(waiting.length?waiting.map(function(x){return '<div class="lead"><div class="nm">'+esc(x.name)+'</div><div class="row">'+esc(x.state)+' · '+esc(x.size)+'</div><div class="nx">Ask Claude to find contacts.</div></div>';}).join(''):'<div class="empty">All best leads have a contact row.</div>')+'</div>'+
+    cols.map(function(c){var L=by[c]||[];return '<div class="col"><h4>'+esc(c)+' <span>'+L.length+'</span></h4>'+(L.length?L.map(function(o){var ab=abOf(o['State']);var r=rankOf[norm(o['SGO name'])+'|'+ab];
+      return '<div class="lead"><div class="nm">'+(r?'<span class="rank r'+r+'" style="width:18px;height:18px;font-size:10.5px;margin-right:6px">'+r+'</span>':'')+esc(g(o,'SGO name'))+'</div>'+
+      '<div class="row">'+esc(g(o,'State'))+(g(o,'Last contact')?' · last contact '+esc(fmtD(pd(o['Last contact']))||g(o,'Last contact')):'')+'</div>'+
+      (g(o,'Contact name')?'<div class="row">'+esc(g(o,'Contact name'))+'</div>':'')+
+      ((g(o,'Phone')||g(o,'Email'))?'<div class="row mono" style="font-size:12px">'+esc(g(o,'Phone'))+(g(o,'Phone')&&g(o,'Email')?'<br>':'')+esc(g(o,'Email'))+'</div>':'<div class="row" style="color:var(--alert)">No phone or email found</div>')+
+      (g(o,'Next step')?'<div class="nx"><b>Next:</b> '+esc(g(o,'Next step'))+'</div>':'')+
+      (g(o,'Notes')?'<details class="note" style="margin-top:6px"><summary>Sources</summary><div>'+linkify(g(o,'Notes'))+'</div></details>':'')+'</div>';}).join(''):'<div class="empty">None yet.</div>')+'</div>';}).join('')+
+    '</div><div class="sub" style="padding:0 18px 16px">Change call status in the Outreach tab of the Sheet. This page reads it.</div>';
+}
+
+function deadlineView(){
+  var items=[];
+  M.sources.forEach(function(r){var d=pd(r['SGO application deadline']);if(d)items.push({d:d,what:esc(r['State'])+' SGO applications due',sub:esc(g(r,'Agency')),ab:abOf(r['State'])});});
+  items.push({d:pd('2026-12-31T00:00:00'),what:'IRS plans to post its SGO list',sub:'FSTC participating states page'});
+  items.push({d:pd('2027-01-01T00:00:00'),what:'Taxpayers can start to claim the credit',sub:'IRS'});
+  items.push({d:pd(CONFIG.listDeadline),what:'Last day for states to send 2027 SGO lists',sub:'§1.25F-5T(c)(3)(i)(B)'});
+  items.sort(function(a,b){return a.d-b.d;});
+  return '<div class="timeline">'+items.map(function(i){var n=dayDiff(i.d);return '<div class="tl'+(n<0?' past':'')+'"><div class="d">'+esc(fmtD(i.d))+'</div><div>'+(i.ab?'<span class="link" data-sel="'+i.ab+'">'+i.what+'</span>':i.what)+'<div class="sub">'+i.sub+'</div></div><div class="sub">'+(n<0?'passed':n===0?'today':'in '+n+'d')+'</div></div>';}).join('')+'</div>';
+}
+
+function reviewView(){
+  var rows=M.sources.filter(function(r){return /^Changed|^Check by hand/i.test(g(r,'Status'));}).sort(function(a,b){var p=function(r){var s=g(r,'Status');return /SGO named/.test(s)?0:/^Changed/.test(s)?1:2;};return p(a)-p(b);});
+  if(!rows.length)return '<div class="empty" style="padding:16px 18px">Nothing to review.</div>';
+  return '<div class="tbl-wrap"><table class="t"><thead><tr><th>Status</th><th>State</th><th>Page</th><th>Last changed</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(r){var u=safeUrl(r['Page to watch']);u=u.replace('news.google.com/rss/search','news.google.com/search');
+    return '<tr><td>'+statusPill(g(r,'Status'))+'</td><td>'+esc(r['State'])+'</td><td>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(g(r,'Agency'))+'</a>':esc(g(r,'Agency')))+'<div class="sub">'+esc(g(r,'Page type'))+'</div></td><td class="mono">'+esc(fmtD(pd(r['Last changed'])))+'</td><td style="max-width:420px" class="sub">'+linkify(g(r,'Notes'))+'</td></tr>';}).join('')+'</tbody></table></div>';
+}
+
+function logView(){
+  if(!M.log.length)return '<div class="empty" style="padding:16px 18px">No changes logged yet.</div>';
+  return '<div class="tbl-wrap"><table class="t"><thead><tr><th>When</th><th>State</th><th>What happened</th></tr></thead><tbody>'+M.log.map(function(r){var u=safeUrl(r['Page']);
+    return '<tr><td class="mono" style="white-space:nowrap">'+esc(fmtD(pd(r['Date']),true))+'</td><td>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(r['State']||'Page')+'</a>':esc(r['State']))+'</td><td>'+linkify(g(r,'What happened'))+'</td></tr>';}).join('')+'</tbody></table></div>';
+}
+
+function wireDeadlineLinks(){document.getElementById('tabbody').addEventListener('click',function(e){var t=e.target.closest('[data-sel]');if(!t)return;sel=t.getAttribute('data-sel');location.hash='state='+sel;renderMap();renderDetail();document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});});}
+
+function start(data,live){
+  D=data; D._live=live; M=build(data);
+  var h=/state=([A-Z]{2})/.exec(location.hash); if(h&&STATES[h[1]])sel=h[1];
+  renderAll();
+  document.getElementById('foot').innerHTML='Data: SGO List Tracker (Google Sheet), filled by the daily Apps Script. "Fit" ranks the script\'s size guess: 1 = local or confirmed small, 2 = out of state with small revenue, 3 = new or unknown, 4 = national network, 5 = established. It is a guide, not a fact. Confirm before each call.'+
+    '';
+}
+
+/* ---------- password gate + live data ---------- */
+// The password stays in this browser tab only (cleared when the tab closes).
+function getPw(){try{return sessionStorage.getItem('sgoTrackerPw')||'';}catch(e){return '';}}
+function setPw(v){try{if(v)sessionStorage.setItem('sgoTrackerPw',v);else sessionStorage.removeItem('sgoTrackerPw');}catch(e){}}
+function gateMsg(t){document.getElementById('gatemsg').textContent=t||'';}
+function showGate(msg){document.getElementById('app').style.display='none';document.getElementById('gate').style.display='';gateMsg(msg);document.getElementById('gobtn').disabled=false;document.getElementById('pw').focus();}
+function load(pw,isRefresh){
+  if(!/^https:\/\/script\.google\.com\//.test(CONFIG.endpoint)){showGate('Setup needed: paste the Web app URL into CONFIG in this page.');return;}
+  document.getElementById('gobtn').disabled=true; if(!isRefresh)gateMsg('Loading…');
+  // text/plain keeps this a simple request, which Google's web apps accept from other sites.
+  fetch(CONFIG.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'dashboard',password:pw})})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(!j.ok){setPw('');showGate(j.error||'Could not load the tracker.');return;}
+      setPw(pw);
+      document.getElementById('gate').style.display='none';document.getElementById('app').style.display='';
+      start(j,true);
+    })
+    .catch(function(e){console.warn(e);if(isRefresh){alert('Could not refresh. Check your connection.');}else showGate('Could not reach the tracker. Try again in a minute.');});
+}
+document.getElementById('gateform').onsubmit=function(e){e.preventDefault();load(document.getElementById('pw').value,false);};
+wireDeadlineLinks();
+if(getPw())load(getPw(),false);else showGate('');
+</script>
+</body>
+</html>
