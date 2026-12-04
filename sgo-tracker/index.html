@@ -218,6 +218,14 @@ function g(o,k){return o&&o[k]!=null?String(o[k]):'';}
 function norm(s){return String(s||'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');}
 function abOf(stateName){return NAME2AB[String(stateName||'').trim()]||'';}
 function sizeInfo(label){for(var i=0;i<SIZE_RANK.length;i++){if(SIZE_RANK[i][0].test(label||''))return{rank:SIZE_RANK[i][1],short:SIZE_RANK[i][2]};}return{rank:3,short:label||'Not checked'};}
+function isCredit(r){return /state credit list/i.test(g(r,'Source type'))||/^State credit list/i.test(g(r,'Notes'));}
+function pick(r,res){var ks=Object.keys(r||{});for(var i=0;i<res.length;i++){for(var j=0;j<ks.length;j++){if(res[i].test(ks[j])&&String(r[ks[j]]||'').trim())return String(r[ks[j]]);}}return '';}
+function platPill(p){if(/^yes/i.test(p))return '<span class="pill red">'+esc(p)+'</span>';if(/no platform/i.test(p))return '<span class="pill" title="Does not prove there is no platform">No platform found</span>';return '<span class="pill grey">'+esc(p||'Not checked')+'</span>';}
+function genericTable(rows,empty){
+  if(!rows.length)return '<div class="empty" style="padding:16px 18px">'+empty+'</div>';
+  var head=[];rows.forEach(function(r){Object.keys(r).forEach(function(k){if(head.indexOf(k)<0)head.push(k);});});
+  return '<div class="tbl-wrap"><table class="t"><thead><tr>'+head.map(function(h){return '<th>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+
+    rows.map(function(r){return '<tr>'+head.map(function(h){var v=g(r,h);var d=/^\d{4}-\d\d-\d\dT/.test(v)?pd(v):null;return '<td>'+(d?'<span class="mono">'+esc(fmtD(d))+'</span>':linkify(v))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
 function statusPill(st){st=String(st||'');
   if(/^Changed: SGO/i.test(st))return '<span class="pill green">SGO named</span>';
   if(/^Changed/i.test(st))return '<span class="pill yellow">Changed</span>';
@@ -229,13 +237,14 @@ function statusPill(st){st=String(st||'');
 var D, M;
 function build(data){
   var today=new Date();
-  var st={}; Object.keys(STATES).forEach(function(ab){st[ab]={ab:ab,name:STATES[ab],sources:[],sgos:[],calls:[],deadlines:[],changed:0,sgoNamed:0,hand:0};});
+  var st={}; Object.keys(STATES).forEach(function(ab){st[ab]={ab:ab,name:STATES[ab],sources:[],credit:[],irs:[],assoc:[],sgos:[],calls:[],deadlines:[],changed:0,sgoNamed:0,hand:0};});
   var federal=[];
   (data.sources||[]).forEach(function(r){
     var ab=abOf(r['State']);
     if(!ab){federal.push(r);return;}
-    var s=st[ab]; s.sources.push(r);
-    var status=g(r,'Status');
+    var s=st[ab], status=g(r,'Status');
+    if(isCredit(r)){s.credit.push(r);if(/^Changed/i.test(status))s.changed++;return;}
+    s.sources.push(r);
     if(/^Changed/i.test(status)){s.changed++; if(/SGO named/i.test(status))s.sgoNamed++;}
     if(/^Check by hand/i.test(status))s.hand++;
     var dl=pd(r['SGO application deadline']); if(dl)s.deadlines.push(dl);
@@ -248,13 +257,27 @@ function build(data){
     var x={raw:r,ab:ab,name:g(r,'SGO name'),state:g(r,'State'),ein:g(r,'EIN'),rank:si.rank,size:si.short,sizeRaw:g(r,'Small or new? (script guess)'),
       platform:g(r,'Has own platform?'),found:g(r,'Found in'),src:g(r,'Source link'),web:g(r,'Website'),seen:pd(r['Date first seen']),notes:g(r,'Notes'),out:o,
       callStatus:o?g(o,'Status')||'Not called':'No contact yet',
-      multi:0};
+      multi:0, others:g(r,'On other state lists')};
+    x.competitor=/^yes/i.test(x.platform); if(x.competitor)x.rank=5;
     var irs=/IRS name "[^"]*", ([^,]+), ([A-Z]{2})/.exec(x.notes); x.irsLoc=irs?irs[1]+', '+irs[2]:'';
     if(ab)st[ab].sgos.push(x); return x;
   });
   // Same SGO on more than one state list = multi-state player.
   var cnt={}; sgos.forEach(function(x){var k=x.ein||norm(x.name);cnt[k]=(cnt[k]||0)+1;});
-  sgos.forEach(function(x){x.multi=cnt[x.ein||norm(x.name)];});
+  sgos.forEach(function(x){
+    var m=/^\s*(\d+)\s*(?:\(([^)]*)\))?/.exec(x.others);
+    if(m){x.multi=Number(m[1])+1;x.otherStates=m[2]||'';}   // Sheet column K (count of OTHER lists)
+    else x.multi=cnt[x.ein||norm(x.name)];
+  });
+  // IRS new groups and Associations tabs: read by header name, loosely.
+  var irs=(data.irsNewGroups||[]).map(function(r){
+    var x={raw:r,name:pick(r,[/^(group |org(anization)? )?name$/i,/name/i]),ein:pick(r,[/^ein$/i]),city:pick(r,[/city/i]),
+      stateRaw:pick(r,[/^state$/i,/state/i]),ruling:pick(r,[/ruling|exempt/i]),ntee:pick(r,[/ntee/i]),found:pick(r,[/found|first seen|added/i]),note:pick(r,[/note|status/i])};
+    x.ab=abOf(x.stateRaw)||(STATES[String(x.stateRaw).trim().toUpperCase()]?String(x.stateRaw).trim().toUpperCase():'');
+    x.onList=/now on/i.test(x.note); if(x.ab)st[x.ab].irs.push(x); return x;});
+  var assoc=(data.associations||[]).map(function(r){
+    var v=pick(r,[/^state$/i,/state/i]); var ab=abOf(v)||(STATES[String(v).trim().toUpperCase()]?String(v).trim().toUpperCase():'');
+    if(ab)st[ab].assoc.push(r); return r;});
   Object.keys(st).forEach(function(ab){
     var s=st[ab]; var future=s.deadlines.filter(function(d){return dayDiff(d)>=0;});
     s.nextDeadline=future.sort(function(a,b){return a-b;})[0]||null;
@@ -265,7 +288,7 @@ function build(data){
     else if(s.lastDeadline)s.stage='wait';
     else s.stage='opt';
   });
-  return {states:st,sgos:sgos,federal:federal,log:(data.log||[]).slice().reverse(),outreach:data.outreach||[],sources:data.sources||[]};
+  return {states:st,sgos:sgos,irs:irs,assoc:assoc,federal:federal,log:(data.log||[]).slice().reverse(),outreach:data.outreach||[],sources:data.sources||[]};
 }
 
 /* ---------- render ---------- */
@@ -295,7 +318,7 @@ function renderKpis(){
   var review=M.sources.filter(function(r){return /^Changed/i.test(g(r,'Status'));}).length;
   var withPhone=M.outreach.filter(function(o){return g(o,'Phone')||g(o,'Email');}).length;
   var k=[
-    {n:tracked,l:'States tracked'},
+    {n:M.irs.filter(function(x){return !x.onList;}).length,l:'IRS early leads (not on a list yet)',go:'irs'},
     {n:lists,l:'States with SGO lists'},
     {n:open,l:'States taking applications'},
     {n:M.sgos.length,l:'SGOs found',go:'leads'},
@@ -328,7 +351,7 @@ function renderMap(){
 function sgoMiniRows(list){
   if(!list.length)return '<div class="empty">No SGOs found yet.</div>';
   return '<table class="mini">'+list.slice().sort(function(a,b){return a.rank-b.rank||a.name.localeCompare(b.name);}).map(function(x){
-    return '<tr><td><span class="rank r'+x.rank+'">'+x.rank+'</span> '+esc(x.name)+(x.irsLoc?'<div class="sub" style="margin-left:28px">IRS: '+esc(x.irsLoc)+(x.multi>1?' · on '+x.multi+' state lists':'')+'</div>':'')+'</td><td><span class="pill">'+esc(x.size)+'</span></td></tr>';}).join('')+'</table>';
+    return '<tr><td><span class="rank r'+x.rank+'">'+x.rank+'</span> '+esc(x.name)+(x.irsLoc?'<div class="sub" style="margin-left:28px">IRS: '+esc(x.irsLoc)+(x.multi>1?' · on '+x.multi+' state lists':'')+'</div>':'')+'</td><td>'+(x.competitor?platPill(x.platform):'<span class="pill">'+esc(x.size)+'</span>')+'</td></tr>';}).join('')+'</table>';
 }
 
 function renderDetail(){
@@ -358,6 +381,9 @@ function renderDetail(){
       '<div class="card-b"><span class="stage '+s.stage+'">'+STAGES[s.stage].label+'</span> <span class="sub">'+STAGES[s.stage].desc+'</span>'+
       '<div class="sec"><h3>Pages watched ('+s.sources.length+')</h3>'+srcH+'</div>'+
       '<div class="sec"><h3>SGOs ('+s.sgos.length+')</h3>'+sgoMiniRows(s.sgos)+'</div>'+
+      (s.irs.length?'<div class="sec"><h3>IRS early leads ('+s.irs.length+')</h3><table class="mini">'+s.irs.map(function(x){return '<tr><td>'+esc(x.name)+'<div class="sub">'+esc(x.city)+(x.ruling?' · exempt '+esc(/T/.test(x.ruling)?fmtD(pd(x.ruling)):x.ruling):'')+'</div></td><td>'+(x.onList?'<span class="pill green">Now on list</span>':'<span class="pill navy">Not on list</span>')+'</td></tr>';}).join('')+'</table></div>':'')+
+      (s.credit.length?'<div class="sec"><h3>State credit lists ('+s.credit.length+')</h3><div class="sub" style="margin-bottom:6px">The state\'s own scholarship credit, not the federal list. New names are sales leads.</div>'+s.credit.map(function(r){var u=safeUrl(r['Page to watch']);return '<div class="src"><div><div class="t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(g(r,'Agency')||'List')+'</a>':esc(g(r,'Agency')))+'</div><div class="s">'+esc(g(r,'Page type'))+'</div></div><div>'+statusPill(g(r,'Status'))+'</div></div>';}).join('')+'</div>':'')+
+      (s.assoc.length?'<div class="sec"><h3>Associations ('+s.assoc.length+')</h3><table class="mini">'+s.assoc.map(function(r){return '<tr><td>'+esc(pick(r,[/name/i]))+'<div class="sub">'+esc(pick(r,[/contact/i]))+'</div></td><td><span class="pill">'+esc(pick(r,[/status/i])||'—')+'</span></td></tr>';}).join('')+'</table></div>':'')+
       '<div class="sec"><h3>Outreach ('+s.calls.length+')</h3>'+callH+'</div></div>';
     document.getElementById('clr').onclick=function(){sel=null;location.hash='';renderMap();renderDetail();};
   }
@@ -366,7 +392,7 @@ function renderDetail(){
 
 function renderTabs(){
   var review=M.sources.filter(function(r){return /^Changed|^Check by hand/i.test(g(r,'Status'));}).length;
-  var T=[['leads','Leads',M.sgos.length],['outreach','Outreach board',M.outreach.length],['deadlines','Deadlines',''],['review','Pages to review',review],['log','Change log',M.log.length]];
+  var T=[['leads','Leads',M.sgos.length],['outreach','Outreach board',M.outreach.length],['irs','IRS early leads',M.irs.length],['assoc','Associations',M.assoc.length],['deadlines','Deadlines',''],['review','Pages to review',review],['log','Change log',M.log.length]];
   document.getElementById('tabs').innerHTML=T.map(function(t){return '<button class="tab'+(tab===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+(t[2]!==''?'<span class="k">'+t[2]+'</span>':'')+'</button>';}).join('');
   [].forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){tab=b.getAttribute('data-t');renderTabs();};});
   var b=document.getElementById('tabbody');
@@ -374,6 +400,8 @@ function renderTabs(){
   else if(tab==='outreach')b.innerHTML=boardView();
   else if(tab==='deadlines')b.innerHTML=deadlineView();
   else if(tab==='review')b.innerHTML=reviewView();
+  else if(tab==='irs')b.innerHTML=irsView();
+  else if(tab==='assoc')b.innerHTML=genericTable(M.assoc,'No associations yet. Sales adds them on the Associations tab of the Sheet.');
   else b.innerHTML=logView();
   if(tab==='leads')wireLeads();
 }
@@ -406,9 +434,9 @@ function leadTable(){
       return '<tr><td><span class="rank r'+x.rank+'" title="1 = best lead">'+x.rank+'</span></td>'+
       '<td><b>'+esc(x.name)+'</b><div class="sub">'+(src?'<a href="'+esc(src)+'" target="_blank" rel="noopener">'+esc(x.found||'Source')+'</a>':esc(x.found))+(web?' · <a href="'+esc(web)+'" target="_blank" rel="noopener">Website</a>':'')+'</div></td>'+
       '<td>'+esc(x.ab||x.state)+'</td>'+
-      '<td class="mono">'+esc(x.ein||'—')+'<div class="sub" style="font-family:var(--sans)">'+esc(x.irsLoc)+(x.multi>1?' · '+x.multi+' lists':'')+'</div></td>'+
+      '<td class="mono">'+esc(x.ein||'—')+'<div class="sub" style="font-family:var(--sans)">'+esc(x.irsLoc)+(x.multi>1?' · '+x.multi+' lists'+(x.otherStates?' (+'+esc(x.otherStates)+')':''):'')+'</div></td>'+
       '<td><span class="pill" title="'+esc(x.sizeRaw)+'">'+esc(x.size)+'</span></td>'+
-      '<td>'+esc(x.platform||'Not checked')+'</td>'+
+      '<td>'+platPill(x.platform)+'</td>'+
       '<td>'+(o?'<span class="pill navy">'+esc(x.callStatus)+'</span>'+((g(o,'Phone')||g(o,'Email'))?'<div class="sub mono">'+esc(g(o,'Phone')||g(o,'Email'))+'</div>':''):'<span class="pill grey">No contact yet</span>')+'</td>'+
       '<td>'+(x.notes?'<details class="note"><summary>Notes</summary><div>'+linkify(x.notes)+'</div></details>':'')+'</td></tr>';}).join('')+'</tbody></table>';
 }
@@ -447,6 +475,13 @@ function deadlineView(){
   return '<div class="timeline">'+items.map(function(i){var n=dayDiff(i.d);return '<div class="tl'+(n<0?' past':'')+'"><div class="d">'+esc(fmtD(i.d))+'</div><div>'+(i.ab?'<span class="link" data-sel="'+i.ab+'">'+i.what+'</span>':i.what)+'<div class="sub">'+i.sub+'</div></div><div class="sub">'+(n<0?'passed':n===0?'today':'in '+n+'d')+'</div></div>';}).join('')+'</div>';
 }
 
+function irsView(){
+  var rows=M.irs.slice().sort(function(a,b){return (a.onList-b.onList)||String(b.ruling).localeCompare(String(a.ruling));});
+  if(!rows.length)return '<div class="empty" style="padding:16px 18px">No IRS early leads yet. The script checks each state once a month.</div>';
+  return '<div class="sub" style="padding:12px 18px 0">Groups the IRS made tax-exempt in the last 24 months with an SGO-type name. Not on a state list yet. A name does not prove it is an SGO: check before a call.</div>'+
+   '<div class="tbl-wrap"><table class="t"><thead><tr><th>Group</th><th>State</th><th>EIN</th><th>City</th><th>Tax-exempt since</th><th>NTEE</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(x){
+    return '<tr'+(x.onList?' style="opacity:.55"':'')+'><td><b>'+esc(x.name)+'</b>'+(x.ein?'<div class="sub"><a href="https://projects.propublica.org/nonprofits/organizations/'+esc(x.ein.replace(/\D/g,''))+'" target="_blank" rel="noopener">ProPublica</a></div>':'')+'</td><td>'+(x.ab?'<span class="link" data-sel="'+x.ab+'">'+x.ab+'</span>':esc(x.stateRaw))+'</td><td class="mono">'+esc(x.ein)+'</td><td>'+esc(x.city)+'</td><td class="mono">'+esc(/^\d{4}-\d\d-\d\dT/.test(x.ruling)?fmtD(pd(x.ruling)):x.ruling)+'</td><td class="mono">'+esc(x.ntee)+'</td><td class="sub">'+linkify(x.note)+'</td></tr>';}).join('')+'</tbody></table></div>';
+}
 function reviewView(){
   var rows=M.sources.filter(function(r){return /^Changed|^Check by hand/i.test(g(r,'Status'));}).sort(function(a,b){var p=function(r){var s=g(r,'Status');return /SGO named/.test(s)?0:/^Changed/.test(s)?1:2;};return p(a)-p(b);});
   if(!rows.length)return '<div class="empty" style="padding:16px 18px">Nothing to review.</div>';
@@ -466,7 +501,7 @@ function start(data,live){
   D=data; D._live=live; M=build(data);
   var h=/state=([A-Z]{2})/.exec(location.hash); if(h&&STATES[h[1]])sel=h[1];
   renderAll();
-  document.getElementById('foot').innerHTML='Data: SGO List Tracker (Google Sheet), filled by the daily Apps Script. "Fit" ranks the script\'s size guess: 1 = local or confirmed small, 2 = out of state with small revenue, 3 = new or unknown, 4 = national network, 5 = established. It is a guide, not a fact. Confirm before each call.'+
+  document.getElementById('foot').innerHTML='Data: SGO List Tracker (Google Sheet), filled by the daily Apps Script. "Fit" ranks the script\'s size guess: 1 = local or confirmed small, 2 = out of state with small revenue, 3 = new or unknown, 4 = national network, 5 = established or already uses a competitor platform. It is a guide, not a fact. Confirm before each call.'+
     '';
 }
 
